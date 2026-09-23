@@ -24,6 +24,9 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
 
+[project.scripts]
+research = "research_agent.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
