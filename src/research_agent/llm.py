@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from langchain_core.rate_limiters import InMemoryRateLimiter
 from langchain_mistralai import ChatMistralAI
 from tavily import TavilyClient
 
@@ -16,6 +17,13 @@ def get_llm() -> ChatMistralAI:
         temperature=s.temperature,
         api_key=s.mistral_api_key.get_secret_value(),
         max_retries=s.llm_max_retries,
+        # One shared limiter: the client is cached, so every agent, the writer and
+        # the critic queue behind the same budget instead of bursting past the limit.
+        rate_limiter=InMemoryRateLimiter(
+            requests_per_second=s.llm_requests_per_second,
+            check_every_n_seconds=0.1,
+            max_bucket_size=1,
+        ),
     )
 
 

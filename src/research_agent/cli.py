@@ -10,6 +10,7 @@ from rich.panel import Panel
 
 from . import ResearchAgentError, ResearchOptions, StepEvent, StepStatus, run_research_pipeline
 from .logging_config import setup_logging
+from .resilience import is_rate_limit_error
 
 console = Console()
 
@@ -46,6 +47,11 @@ def main() -> int:
         )
     except ResearchAgentError as exc:
         console.print(f"\n[red]Research failed:[/] {escape(str(exc))}")
+        if is_rate_limit_error(exc):
+            console.print(
+                "[dim]This is Mistral's rate limit. Wait a minute and try again, or set "
+                "LLM_REQUESTS_PER_SECOND=0.5 in .env. Check your plan at console.mistral.ai.[/]"
+            )
         return 1
     except KeyboardInterrupt:
         console.print("\n[dim]Cancelled.[/]")

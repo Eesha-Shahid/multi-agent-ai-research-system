@@ -18,7 +18,9 @@ class Settings(BaseSettings):
     # LLM
     model_name: str = "mistral-small-latest"
     temperature: float = 0.0
-    llm_max_retries: int = 3
+    llm_max_retries: int = 3               # network errors (retried by the Mistral client)
+    llm_rate_limit_retries: int = 4        # 429 and temporary server errors (retried by us)
+    llm_requests_per_second: float = 1.0   # client-side pacing to stay under the rate limit
 
     # Search
     max_search_results: int = 5

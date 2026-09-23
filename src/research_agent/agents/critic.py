@@ -4,6 +4,7 @@ from functools import lru_cache
 
 from ..llm import get_llm
 from ..prompts import CRITIC_PROMPT
+from ..resilience import llm_retrying
 from ..schemas import Critique
 
 
@@ -13,5 +14,5 @@ def get_critic_chain():
 
 
 def review_report(report: str) -> Critique:
-    result = get_critic_chain().invoke({"report": report})
+    result = llm_retrying()(get_critic_chain().invoke, {"report": report})
     return result if isinstance(result, Critique) else Critique.model_validate(result)

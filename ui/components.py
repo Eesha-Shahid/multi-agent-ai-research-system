@@ -15,6 +15,7 @@ import streamlit.components.v1 as components
 
 from research_agent import AgentName, Critique, PipelineError, ResearchAgentError, Source, StepEvent, StepStatus
 from research_agent.exceptions import ConfigError
+from research_agent.resilience import is_rate_limit_error
 
 from .theme import AGENT_STYLES, ICON_CHECK, ICON_CROSS, PIPELINE_ORDER
 
@@ -40,6 +41,13 @@ def domain_of(url: str) -> str:
 
 def _shorten_urls(text: str) -> str:
     return re.sub(r"https?://\S+", lambda m: domain_of(m.group(0)) or m.group(0), text)
+
+
+def failure_note(message: str) -> str:
+    """Short, human text for a failed step instead of a raw API error."""
+    if is_rate_limit_error(Exception(message)):
+        return "Hit Mistral's rate limit"
+    return _shorten_urls(message)
 
 
 def markdown_safe(text: str) -> str:
@@ -79,7 +87,7 @@ def feed_entry(event: StepEvent, t: float) -> dict:
         if event.elapsed is not None:
             text += f" in {fmt_seconds(event.elapsed)}"
     elif event.status is StepStatus.FAILED:
-        text = f"Couldn't finish: {event.message}"
+        text = f"Couldn't finish: {failure_note(event.message)}"
     else:
         text = event.message or "Skipped"
     return {"agent": event.agent.value, "status": event.status.value, "text": text, "t": t}
@@ -148,7 +156,9 @@ def pipeline_html(
 
         if status == "running":
             note = f"{style.working}…"
-        elif status in ("done", "failed", "skipped"):
+        elif status == "failed":
+            note = failure_note(step["message"])
+        elif status in ("done", "skipped"):
             note = _shorten_urls(step["message"]) or ""
         else:
             note = ""
@@ -320,6 +330,17 @@ def callout_html(title: str, body: str, *, kind: str = "error", detail: str = ""
 def describe_error(exc: BaseException) -> dict:
     """Turn an exception into a friendly title, explanation and raw detail."""
     detail = str(exc)
+    if is_rate_limit_error(exc):
+        return {
+            "title": "Mistral's rate limit was reached",
+            "body": (
+                "Your Mistral plan allows only a limited number of requests, and the app already "
+                "waited and retried several times. Wait a minute and run it again. If it keeps "
+                "happening, check your plan and usage at console.mistral.ai, or set "
+                "LLM_REQUESTS_PER_SECOND=0.5 in your .env file."
+            ),
+            "detail": detail,
+        }
     if isinstance(exc, ConfigError):
         return {
             "title": "Your API keys aren't set up yet",

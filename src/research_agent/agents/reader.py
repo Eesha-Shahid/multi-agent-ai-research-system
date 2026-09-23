@@ -7,6 +7,7 @@ from langchain.agents import create_agent
 from ..config import get_settings
 from ..exceptions import ScrapeFailedError
 from ..llm import get_llm
+from ..resilience import model_retry_middleware
 from ..prompts import READER_SYSTEM_PROMPT, READER_TASK
 from ..schemas import Source
 from ..tools import format_sources, scrape_url
@@ -15,7 +16,12 @@ from .messages import final_text, tool_artifacts
 
 @lru_cache(maxsize=1)
 def build_reader_agent():
-    return create_agent(model=get_llm(), tools=[scrape_url], system_prompt=READER_SYSTEM_PROMPT)
+    return create_agent(
+        model=get_llm(),
+        tools=[scrape_url],
+        system_prompt=READER_SYSTEM_PROMPT,
+        middleware=[model_retry_middleware()],
+    )
 
 
 def run_reader(topic: str, sources: list[Source]) -> tuple[str, str]:

@@ -5,8 +5,10 @@ from functools import lru_cache
 
 from langchain_core.output_parsers import StrOutputParser
 
+from ..exceptions import StreamInterruptedError
 from ..llm import get_llm
 from ..prompts import WRITER_PROMPT
+from ..resilience import llm_retrying
 from ..schemas import Source
 from ..tools import format_sources
 
@@ -18,6 +20,19 @@ def get_writer_chain():
     return WRITER_PROMPT | get_llm() | StrOutputParser()
 
 
+def _stream_once(inputs: dict, on_token: Callable[[str], None]) -> str:
+    parts: list[str] = []
+    try:
+        for chunk in get_writer_chain().stream(inputs):
+            parts.append(chunk)
+            on_token(chunk)
+    except Exception as exc:
+        if parts:  # text already reached the user: don't retry and duplicate it
+            raise StreamInterruptedError(f"The report stream stopped part-way: {exc}") from exc
+        raise
+    return "".join(parts)
+
+
 def write_report(
     *,
     topic: str,
@@ -26,19 +41,14 @@ def write_report(
     sources: list[Source],
     on_token: Callable[[str], None] | None = None,
 ) -> str:
-    """Write the report. If on_token is given, tokens are streamed to it as they arrive."""
+    """Write the report. If on_token is given, tokens are streamed to it as they arrive.
+    Rate limits are retried with backoff as long as no text has been streamed yet."""
     inputs = {
         "topic": topic,
         "search_summary": search_summary,
         "scraped_content": scraped_content or NO_SCRAPE_NOTE,
         "sources": format_sources(sources),
     }
-    chain = get_writer_chain()
     if on_token is None:
-        return chain.invoke(inputs)
-
-    parts: list[str] = []
-    for chunk in chain.stream(inputs):
-        parts.append(chunk)
-        on_token(chunk)
-    return "".join(parts)
+        return llm_retrying()(get_writer_chain().invoke, inputs)
+    return llm_retrying()(_stream_once, inputs, on_token)

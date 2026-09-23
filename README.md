@@ -84,8 +84,9 @@ Design decisions worth knowing:
 - **Real sources, not remembered ones.** The search tool returns its results as a structured artifact next to the text the LLM reads, so URLs shown in the report come from Tavily, not from the model repeating them.
 - **Graceful failure.** Search and Writer are required: if either fails, a `PipelineError` is raised. Reader and Critic are optional: failures are recorded in `state.errors` and the run continues.
 - **Structured critique.** The critic uses structured output, so the score and feedback are typed fields rather than text to parse.
+- **Rate-limit aware.** All LLM calls share one client-side rate limiter, and HTTP 429 or temporary server errors are retried with exponential backoff. The writer only retries before any text has streamed, so the report is never duplicated.
 - **No work at import time.** Clients are created lazily and cached, so a missing API key produces a clear message instead of a crash.
 
 ## Configuration
 
-All settings live in `.env` (see `.env.example`). Besides the two API keys you can override `MODEL_NAME`, `TEMPERATURE`, `MAX_SEARCH_RESULTS`, `SCRAPE_MAX_CHARS` and `SCRAPE_TIMEOUT`.
+All settings live in `.env` (see `.env.example`). Besides the two API keys you can override `MODEL_NAME`, `TEMPERATURE`, `MAX_SEARCH_RESULTS`, `SCRAPE_MAX_CHARS`, `SCRAPE_TIMEOUT`, `LLM_REQUESTS_PER_SECOND` (lower it if you hit rate limits) and `LLM_RATE_LIMIT_RETRIES`.

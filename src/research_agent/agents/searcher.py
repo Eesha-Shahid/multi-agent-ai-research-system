@@ -6,6 +6,7 @@ from langchain.agents import create_agent
 
 from ..exceptions import NoSourcesFoundError
 from ..llm import get_llm
+from ..resilience import model_retry_middleware
 from ..prompts import SEARCHER_SYSTEM_PROMPT, SEARCHER_TASK
 from ..schemas import Source
 from ..tools import make_web_search_tool
@@ -18,6 +19,7 @@ def build_search_agent(max_results: int):
         model=get_llm(),
         tools=[make_web_search_tool(max_results)],
         system_prompt=SEARCHER_SYSTEM_PROMPT,
+        middleware=[model_retry_middleware()],
     )
 
 
