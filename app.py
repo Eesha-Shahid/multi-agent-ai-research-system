@@ -6,6 +6,7 @@ Run with:  streamlit run app.py
 import logging
 import time
 import uuid
+import hmac
 
 import streamlit as st
 
@@ -263,11 +264,36 @@ def render_activity(entry: dict) -> None:
     with st.expander("Activity log", icon=":material/timeline:"):
         ui.html(ui.feed_html(entry["feed"], live=False))
 
+def check_password() -> bool:
+    """Show a password screen until the right password is entered.
+    The password lives in Streamlit secrets as APP_PASSWORD. If none is set
+    (for example when running locally), the app opens without a password."""
+    if st.session_state.get("authenticated"):
+        return True
+    try:
+        expected = st.secrets.get("APP_PASSWORD")
+    except Exception:  # no secrets file at all
+        expected = None
+    if not expected:
+        return True
+
+    ui.render_hero()
+    with st.form("login", border=False):
+        password = st.text_input("Password", type="password", placeholder="Enter the app password")
+        submitted = st.form_submit_button("Enter", type="primary")
+    if submitted:
+        if hmac.compare_digest(password, expected):
+            st.session_state.authenticated = True
+            st.rerun()
+        st.error("That password isn't right.")
+    return False
 
 # ---------------------------------------------------------------- main
 
 def main() -> None:
     inject_styles()
+    if not check_password():
+        return
     init_state()
 
     model, default_sources, config_error = load_settings()
