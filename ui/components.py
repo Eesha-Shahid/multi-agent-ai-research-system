@@ -51,7 +51,8 @@ def failure_note(message: str) -> str:
 
 
 def markdown_safe(text: str) -> str:
-    """Stop Streamlit from reading dollar amounts as LaTeX."""
+    """Stop Streamlit from reading dollar amounts as LaTeX, and hide gpt-oss citation markers."""
+    text = re.sub(r"【[^】]*】", "", text)
     return text.replace("$", r"\$")
 
 
@@ -302,8 +303,8 @@ def critique_html(c: Critique) -> str:
     improvements = "".join(f"<li>{escape(s)}</li>" for s in c.improvements)
     return (
         '<div class="critique" style="--agent:#8FA8F8">'
-        f'<div class="score-ring" style="--score:{c.score}" role="img" aria-label="Score {c.score} out of 10">'
-        f'<span class="score-num">{c.score}</span><span class="score-of">/10</span></div>'
+        f'<div class="score-ring" style="--score:{c.score}" role="img" aria-label="Score {c.score:g} out of 10">'
+        f'<span class="score-num">{c.score:g}</span><span class="score-of">/10</span></div>'
         '<div class="critique-body">'
         '<div class="critique-kicker">The critic\'s review</div>'
         f'<p class="verdict">{escape(c.verdict)}</p>'

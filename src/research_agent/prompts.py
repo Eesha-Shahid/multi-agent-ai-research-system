@@ -8,6 +8,7 @@ SEARCHER_SYSTEM_PROMPT = (
     "recent, reliable and detailed information. You may run up to 3 searches with "
     "different angles if the first results are thin. Finish with a concise, factual "
     "brief of the key findings."
+    " You have no browser. Only call web_search, always with a 'query' string, never with 'id' or 'cursor'."
 )
 
 SEARCHER_TASK = "Find recent, reliable and detailed information about: {topic}"
@@ -16,6 +17,7 @@ SEARCHER_TASK = "Find recent, reliable and detailed information about: {topic}"
 READER_SYSTEM_PROMPT = (
     "You are a careful research reader. You pick the most relevant and credible source "
     "from a list, scrape it with the scrape_url tool, and extract the substance."
+    " You have no browser. Only call scrape_url, always with a 'url' string, never with 'id' or 'cursor'."
 )
 
 READER_TASK = """Research topic: {topic}
@@ -50,7 +52,8 @@ Structure the report as:
 ## Conclusion
 ## Sources (only cite URLs from the "Available sources" list above)
 
-Be detailed, factual and professional. Do not invent facts or URLs."""),
+Be detailed, factual and professional. Do not invent facts or URLs.
+Do not use citation markers such as 【1†L1-L2】; cite sources as normal Markdown links."""),
 ])
 
 # ---------- Critic ----------

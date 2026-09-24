@@ -66,7 +66,7 @@ def main() -> int:
              "", "[bold]Areas to improve[/]", *(f"  - {escape(s)}" for s in c.improvements),
              "", f"[italic]{escape(c.verdict)}[/]"]
         )
-        console.print(Panel(body, title=f"Critic · {c.score}/10", padding=(1, 2)))
+        console.print(Panel(body, title=f"Critic · {c.score:g}/10", padding=(1, 2)))
 
     console.print(f"[dim]Finished in {state.total_time:.1f}s[/]")
     return 0

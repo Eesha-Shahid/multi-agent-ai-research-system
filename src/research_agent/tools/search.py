@@ -49,8 +49,14 @@ def make_web_search_tool(max_results: int) -> BaseTool:
     """Build the web_search tool with a configurable number of results."""
 
     @tool(response_format="content_and_artifact")
-    def web_search(query: str) -> tuple[str, list[dict]]:
+    def web_search(query: str = "") -> tuple[str, list[dict]]:
         """Search the web for recent and reliable information on a topic. Returns titles, URLs and snippets."""
+        if not query.strip():
+            return (
+                'Error: web_search needs a "query" string, for example {"query": "solid-state batteries"}. '
+                "There is no browser, so results cannot be opened by id. Search again with a new query instead.",
+                [],
+            )
         try:
             sources = search_sources(query, max_results)
         except Exception as exc:  # the agent should see the failure, not crash

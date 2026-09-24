@@ -47,7 +47,7 @@ class Source(BaseModel):
 
 
 class Critique(BaseModel):
-    score: int = Field(ge=0, le=10, description="Overall quality score out of 10.")
+    score: float = Field(ge=0, le=10, description="Overall quality score out of 10, e.g. 7.5.")
     strengths: list[str] = Field(description="Specific strengths of the report.")
     improvements: list[str] = Field(description="Specific, actionable areas to improve.")
     verdict: str = Field(description="A one-line overall verdict.")

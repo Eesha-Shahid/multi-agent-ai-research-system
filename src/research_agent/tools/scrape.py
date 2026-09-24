@@ -47,8 +47,14 @@ def fetch_page_text(url: str) -> str:
 
 
 @tool(response_format="content_and_artifact")
-def scrape_url(url: str) -> tuple[str, dict]:
+def scrape_url(url: str = "") -> tuple[str, dict]:
     """Scrape and return clean text content from a given URL for deeper reading."""
+    if not url.strip():
+        return (
+            'Error: scrape_url needs a "url" string copied from the source list, for example '
+            '{"url": "https://example.com/article"}.',
+            {"url": "", "ok": False},
+        )
     try:
         text = fetch_page_text(url)
     except Exception as exc:

@@ -103,7 +103,7 @@ def run_research_pipeline(
     if options.run_critic:
         with _step(AgentName.CRITIC, state, emit, required=False) as step:
             state.critique = review_report(state.report)
-            step.message = f"Score {state.critique.score}/10"
+            step.message = f"Score {state.critique.score:g}/10"
     else:
         emit(StepEvent(agent=AgentName.CRITIC, status=StepStatus.SKIPPED, message="Critic disabled"))
 
